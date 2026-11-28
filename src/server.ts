@@ -12,6 +12,7 @@ export type ServerDeps = {
 	config: ConfigResult;
 	connect: (config: Config) => GoogleServices;
 	changes: ChangeToolsDeps;
+	readOnly?: boolean;
 };
 
 export function createServer(deps: ServerDeps): McpServer {
@@ -21,6 +22,6 @@ export function createServer(deps: ServerDeps): McpServer {
 	registerDiagnostico(server, context);
 	registerListarContas(server, context);
 	registerConsultar(server, context);
-	registerAlteracoes(server, context, deps.changes);
+	registerAlteracoes(server, context, deps.changes, deps.readOnly ?? false);
 	return server;
 }
