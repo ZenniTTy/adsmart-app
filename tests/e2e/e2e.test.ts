@@ -338,3 +338,28 @@ describe("GUI guia_configuracao", () => {
 		expect(text(await call(client, "diagnostico"))).toContain("guia_configuracao");
 	});
 });
+
+describe("SEC-07 modo somente leitura", () => {
+	test("sem as tools de escrita; histórico continua disponível", async () => {
+		const { client } = await connect({ ...withMcc(), ADSMART_SOMENTE_LEITURA: "1" });
+		const { tools } = await client.listTools();
+		expect(tools.map((t) => t.name).sort()).toEqual([
+			"consultar",
+			"diagnostico",
+			"guia_configuracao",
+			"historico",
+			"listar_contas",
+		]);
+	});
+
+	test("chamar aplicar falha sem tocar no Google", async () => {
+		const { client } = await connect({ ...withMcc(), ADSMART_SOMENTE_LEITURA: "1" });
+		const antes = google.requests.length;
+		const recusou = await client
+			.callTool({ name: "aplicar", arguments: { id_plano: "qualquer" } })
+			.then((resultado) => resultado.isError === true)
+			.catch(() => true);
+		expect(recusou).toBe(true);
+		expect(google.requests.length).toBe(antes);
+	});
+});

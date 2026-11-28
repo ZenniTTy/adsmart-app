@@ -32,6 +32,7 @@ export function registerAlteracoes(
 	server: McpServer,
 	context: ToolContext,
 	deps: ChangeToolsDeps,
+	readOnly = false,
 ): void {
 	const history = createHistoryStore(deps.historyFile);
 	const plans = createPlanStore(deps.now, deps.newId);
@@ -52,96 +53,98 @@ export function registerAlteracoes(
 		return service;
 	};
 
-	server.registerTool(
-		"preparar_alteracao",
-		{
-			title: "Ver prévia de uma alteração",
-			description:
-				"Monta a prévia de uma ou mais alterações numa conta do Google Ads: lê os valores atuais, valida com o Google sem aplicar nada e devolve antes → depois, destaques e um id_plano válido por 15 minutos. Nada é alterado.",
-			inputSchema: z.object({
-				conta: z
-					.string({ error: "Informe o ID da conta como texto." })
-					.describe("ID da conta, com ou sem traços."),
-				itens: itemsSchema.describe("Lista de alterações (até 100), todas da mesma conta."),
-			}),
-			outputSchema: previewSchema,
-			annotations: { readOnlyHint: true, openWorldHint: true },
-		},
-		async ({ conta, itens }) => {
-			const current = changes();
-			if (typeof current === "string") {
-				return failure(current);
-			}
-			const customerId = normalizeCustomerId(conta);
-			if (!customerId) {
-				return failure(INVALID_ACCOUNT);
-			}
-			try {
-				return success(await current.preview(customerId, itens));
-			} catch (error) {
-				return failureFrom(error);
-			}
-		},
-	);
-
-	server.registerTool(
-		"aplicar",
-		{
-			title: "Aplicar alteração aprovada",
-			description:
-				"Aplica um plano gerado por preparar_alteracao, depois que o usuário confirmou a prévia no chat. Recusa plano expirado, já usado ou com valores que mudaram desde a prévia.",
-			inputSchema: z.object({
-				id_plano: z.string({ error: "Informe o id_plano devolvido pela prévia." }),
-			}),
-			outputSchema: z.object({
-				id_alteracao: z.string(),
-				conta: z.string(),
-				itens: z.array(z.string()),
-			}),
-			annotations: {
-				readOnlyHint: false,
-				destructiveHint: true,
-				idempotentHint: false,
-				openWorldHint: true,
+	if (!readOnly) {
+		server.registerTool(
+			"preparar_alteracao",
+			{
+				title: "Ver prévia de uma alteração",
+				description:
+					"Monta a prévia de uma ou mais alterações numa conta do Google Ads: lê os valores atuais, valida com o Google sem aplicar nada e devolve antes → depois, destaques e um id_plano válido por 15 minutos. Nada é alterado.",
+				inputSchema: z.object({
+					conta: z
+						.string({ error: "Informe o ID da conta como texto." })
+						.describe("ID da conta, com ou sem traços."),
+					itens: itemsSchema.describe("Lista de alterações (até 100), todas da mesma conta."),
+				}),
+				outputSchema: previewSchema,
+				annotations: { readOnlyHint: true, openWorldHint: true },
 			},
-		},
-		async ({ id_plano }) => {
-			const current = changes();
-			if (typeof current === "string") {
-				return failure(current);
-			}
-			try {
-				return success(await current.apply(id_plano));
-			} catch (error) {
-				return failureFrom(error);
-			}
-		},
-	);
+			async ({ conta, itens }) => {
+				const current = changes();
+				if (typeof current === "string") {
+					return failure(current);
+				}
+				const customerId = normalizeCustomerId(conta);
+				if (!customerId) {
+					return failure(INVALID_ACCOUNT);
+				}
+				try {
+					return success(await current.preview(customerId, itens));
+				} catch (error) {
+					return failureFrom(error);
+				}
+			},
+		);
 
-	server.registerTool(
-		"desfazer",
-		{
-			title: "Ver prévia para desfazer uma alteração",
-			description:
-				"Monta a prévia para desfazer uma alteração do histórico. Não aplica nada: o resultado traz um id_plano para aplicar depois da confirmação do usuário.",
-			inputSchema: z.object({
-				id_alteracao: z.string({ error: "Informe o id_alteracao do histórico." }),
-			}),
-			outputSchema: previewSchema,
-			annotations: { readOnlyHint: true, openWorldHint: true },
-		},
-		async ({ id_alteracao }) => {
-			const current = changes();
-			if (typeof current === "string") {
-				return failure(current);
-			}
-			try {
-				return success(await current.undo(id_alteracao));
-			} catch (error) {
-				return failureFrom(error);
-			}
-		},
-	);
+		server.registerTool(
+			"aplicar",
+			{
+				title: "Aplicar alteração aprovada",
+				description:
+					"Aplica um plano gerado por preparar_alteracao, depois que o usuário confirmou a prévia no chat. Recusa plano expirado, já usado ou com valores que mudaram desde a prévia.",
+				inputSchema: z.object({
+					id_plano: z.string({ error: "Informe o id_plano devolvido pela prévia." }),
+				}),
+				outputSchema: z.object({
+					id_alteracao: z.string(),
+					conta: z.string(),
+					itens: z.array(z.string()),
+				}),
+				annotations: {
+					readOnlyHint: false,
+					destructiveHint: true,
+					idempotentHint: false,
+					openWorldHint: true,
+				},
+			},
+			async ({ id_plano }) => {
+				const current = changes();
+				if (typeof current === "string") {
+					return failure(current);
+				}
+				try {
+					return success(await current.apply(id_plano));
+				} catch (error) {
+					return failureFrom(error);
+				}
+			},
+		);
+
+		server.registerTool(
+			"desfazer",
+			{
+				title: "Ver prévia para desfazer uma alteração",
+				description:
+					"Monta a prévia para desfazer uma alteração do histórico. Não aplica nada: o resultado traz um id_plano para aplicar depois da confirmação do usuário.",
+				inputSchema: z.object({
+					id_alteracao: z.string({ error: "Informe o id_alteracao do histórico." }),
+				}),
+				outputSchema: previewSchema,
+				annotations: { readOnlyHint: true, openWorldHint: true },
+			},
+			async ({ id_alteracao }) => {
+				const current = changes();
+				if (typeof current === "string") {
+					return failure(current);
+				}
+				try {
+					return success(await current.undo(id_alteracao));
+				} catch (error) {
+					return failureFrom(error);
+				}
+			},
+		);
+	}
 
 	server.registerTool(
 		"historico",

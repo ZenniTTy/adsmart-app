@@ -3,6 +3,12 @@ import { guideStep } from "./setup/roteiro.js";
 
 export const KEY_FILE_ENV = "ADSMART_KEY_FILE";
 export const LOGIN_CUSTOMER_ID_ENV = "ADSMART_LOGIN_CUSTOMER_ID";
+export const READ_ONLY_ENV = "ADSMART_SOMENTE_LEITURA";
+
+export function isReadOnly(env: Record<string, string | undefined>): boolean {
+	const value = env[READ_ONLY_ENV]?.trim().toLowerCase();
+	return value === "1" || value === "true" || value === "sim";
+}
 
 export type Config = {
 	keyFile: string;
