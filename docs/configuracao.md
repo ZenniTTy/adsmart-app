@@ -83,3 +83,7 @@ Anote o **ID da conta**: o número de 10 dígitos exibido no canto superior do G
 No chat, peça: **"Rode o diagnóstico da AdSmart"**. O Claude verifica cada etapa e confirma quais contas estão acessíveis. Se algo falhar, ele indica exatamente o passo a corrigir.
 
 Veja também a [solução de problemas](solucao-de-problemas.md).
+
+## Modo somente leitura
+
+Em outro cliente MCP que inicia o servidor por comando, defina a variável de ambiente `ADSMART_SOMENTE_LEITURA=1`. Assim a AdSmart não oferece `preparar_alteracao`, `aplicar` e `desfazer`: ela só consulta, e o `historico` continua disponível. O Claude Desktop não usa essa variável.

@@ -4,6 +4,10 @@ Mudanças da AdSmart que afetam quem usa a extensão. O formato segue o [Keep a 
 
 ## [Não lançado]
 
+### Adicionado
+
+- Modo somente leitura pela variável `ADSMART_SOMENTE_LEITURA=1`, para clientes MCP fora do Claude Desktop: o servidor não registra `preparar_alteracao`, `aplicar` e `desfazer`, e o `historico` continua disponível.
+
 ## [0.1.1] - 2026-09-30
 
 ### Adicionado
